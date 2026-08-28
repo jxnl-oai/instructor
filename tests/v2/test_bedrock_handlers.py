@@ -353,6 +353,41 @@ class TestBedrockNativeStructuredOutputs:
         assert f"`{constraint}`" in message
         assert f"$.$defs.{constrained_model.__name__}.properties.value" in message
 
+    @pytest.mark.parametrize("mode", [Mode.JSON_SCHEMA, Mode.TOOLS_STRICT])
+    @pytest.mark.parametrize(
+        "field_name",
+        ["minimum", "maximum", "multipleOf", "minLength", "maxLength", "minItems"],
+    )
+    def test_native_modes_allow_properties_named_like_schema_constraints(
+        self,
+        mode: Mode,
+        field_name: str,
+    ) -> None:
+        field_definitions: dict[str, Any] = {field_name: (str, ...)}
+        response_model = create_model(
+            "ConstraintNamedProperty",
+            **field_definitions,
+        )
+        handler = mode_registry.get_handlers(Provider.BEDROCK, mode)
+
+        _, result_kwargs = handler.request_handler(
+            response_model,
+            {"messages": [{"role": "user", "content": "Extract value"}]},
+        )
+
+        if mode is Mode.JSON_SCHEMA:
+            schema = json.loads(
+                result_kwargs["outputConfig"]["textFormat"]["structure"]["jsonSchema"][
+                    "schema"
+                ]
+            )
+        else:
+            schema = result_kwargs["toolConfig"]["tools"][0]["toolSpec"]["inputSchema"][
+                "json"
+            ]
+
+        assert field_name in schema["properties"]
+
     def test_json_schema_response_parses_text(self) -> None:
         handler = mode_registry.get_handlers(Provider.BEDROCK, Mode.JSON_SCHEMA)
         response = _bedrock_text_response(
