@@ -44,20 +44,29 @@ async def test_validation_with_retries(provider_config):
     model, mode = provider_config
     client = instructor.from_provider(model, mode=mode, async_client=True)
 
+    paired = model.partition("/")[0] in PAIRED_PROVIDERS
     attempts = 0
+    rejected = False
+
+    def count_attempt(**_kwargs: object) -> None:
+        nonlocal attempts
+        attempts += 1
+
+    if paired:
+        client.on("completion:kwargs", count_attempt)
 
     class RetriedUser(ValidatedUser):
         @model_validator(mode="after")
-        def retry_once(self) -> "RetriedUser":
-            nonlocal attempts
-            attempts += 1
+        def reject_first_attempt(self) -> "RetriedUser":
+            # The SDK and Instructor can both validate the same completion.
+            nonlocal rejected
             if attempts == 1:
+                rejected = True
                 raise ValueError(
                     "Check both fields against the original text and submit them again."
                 )
             return self
 
-    paired = model.partition("/")[0] in PAIRED_PROVIDERS
     user = await client.create(
         response_model=RetriedUser if paired else ValidatedUser,
         messages=[
@@ -72,5 +81,6 @@ async def test_validation_with_retries(provider_config):
     assert isinstance(user, ValidatedUser)
     assert 0 <= user.age <= 120
     if paired:
+        assert rejected, "The validator must reject the first completion"
         assert attempts == 2
         assert (user.name, user.age) == ("Sarah Johnson", 25)
