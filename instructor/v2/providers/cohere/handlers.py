@@ -357,10 +357,12 @@ class CohereJSONSchemaHandler(CohereHandlerBase):
         prepared_model = prepare_response_model(response_model)
         assert prepared_model is not None  # Already checked response_model is not None
 
-        # Set response_format with JSON schema
+        schema_key = (
+            "schema" if _detect_client_version(kwargs) == "v1" else "json_schema"
+        )
         new_kwargs["response_format"] = {
             "type": "json_object",
-            "schema": prepared_model.model_json_schema(),
+            schema_key: prepared_model.model_json_schema(),
         }
 
         return prepared_model, new_kwargs
