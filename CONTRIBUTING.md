@@ -399,9 +399,11 @@ Manual runs require every selected key by default. Use
 the live results. A failed or skipped case for a configured provider fails
 its job.
 
-To test a new pair, review the Rust workflow and its pinned Python revision.
-Update both the `uses` SHA and `rust_revision` in the caller to the same
-Rust commit, then check the provider results on the pull request.
+To test a new pair, choose a reviewed commit on a Rust repository branch.
+Check its `PYTHON_REVISION` to see which Python code will run. Set both
+`uses` and `rust_revision` in the caller to that full Rust SHA. The
+workflow checks that they match before fetching the Rust code. The run
+summary shows both revisions alongside the provider results.
 
 ## Branch and Release Process
 
