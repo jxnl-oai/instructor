@@ -30,9 +30,9 @@ jobs:
         github.event.pull_request.head.repo.full_name == github.repository &&
         github.event.pull_request.user.login != 'dependabot[bot]'))
     # Pin the reusable workflow and its Rust checkout to the same reviewed commit.
-    uses: 567-labs/instructor-rs/.github/workflows/paired-live.yml@c630e8af30e8743e03f981b618d68a79e916075d
+    uses: 567-labs/instructor-rs/.github/workflows/paired-live.yml@9041d827acd86dd46afbaeec3b116fb65e173812
     with:
-      rust_revision: 'c630e8af30e8743e03f981b618d68a79e916075d'
+      rust_revision: '9041d827acd86dd46afbaeec3b116fb65e173812'
       provider: ${{ inputs.provider || 'all' }}
       require_credentials: ${{ inputs.require_credentials || false }}
     secrets:
