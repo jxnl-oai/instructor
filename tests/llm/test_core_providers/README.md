@@ -24,8 +24,8 @@ The [Test workflow](../../../.github/workflows/test.yml) uses the shared
   collection or selection cannot be inferred from XML, and jobs that never start
   cannot emit a summary.
 
-The [retry tests](test_retries.py) exercise the retry budget and check a
-second validation after an intentionally rejected answer. [Raw-response tests](test_response_modes.py) check non-null completions;
+The [retry tests](test_retries.py) exercise the retry budget and check that
+Instructor requests a new completion after an intentionally rejected answer. [Raw-response tests](test_response_modes.py) check non-null completions;
 [local Responses SDK contracts](../../v2/test_responses_sdk_contract.py) separately
 check sync/async wire mapping, SDK response types and HTTP error causes using
 loopback HTTP. Unit/handler tests in [tests/coverage](../../coverage) also use test
@@ -38,8 +38,12 @@ The paired marker identifies nine async extraction cases. They progress from
 a scalar and a flat record to a string-valued enum, a list of records and a
 nested address. The manifest combines a list of records, enum states and an
 optional carrier. The remaining cases check a validation retry and both partial
-and iterable streaming. The validation case rejects the first valid answer,
-then checks the accepted name and age.
+and iterable streaming.
+
+The validation case expects exactly two Instructor completion attempts. It counts
+each attempt with `completion:kwargs` because an SDK can validate the same
+response again during parsing. The validator rejects the first completion every
+time it is parsed. The reask must return Sarah Johnson, age 25.
 
 | Pytest ID | Model | API key |
 | --- | --- | --- |
