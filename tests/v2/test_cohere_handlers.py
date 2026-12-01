@@ -264,15 +264,19 @@ class TestCohereJSONSchemaHandler:
         assert result_model is None
         assert "messages" in result_kwargs
 
-    def test_prepare_request_sets_response_format(self, handler):
-        """Test prepare_request sets response_format with schema."""
-        kwargs = {"messages": [{"role": "user", "content": "What is 2+2?"}]}
-        result_model, result_kwargs = handler.request_handler(Answer, kwargs)
-
-        assert result_model is not None
-        assert "response_format" in result_kwargs
-        assert result_kwargs["response_format"]["type"] == "json_object"
-        assert "schema" in result_kwargs["response_format"]
+    @pytest.mark.parametrize(
+        ("version", "key"), [("v1", "schema"), ("v2", "json_schema")]
+    )
+    def test_prepare_request_sets_response_format(self, handler, version, key):
+        kwargs = {
+            "_cohere_client_version": version,
+            "messages": [{"role": "user", "content": "What is 2+2?"}],
+        }
+        _, result = handler.request_handler(Answer, kwargs)
+        assert result["response_format"] == {
+            "type": "json_object",
+            key: Answer.model_json_schema(),
+        }
 
     def test_prepare_request_converts_v2_messages(self, handler):
         """Test prepare_request handles V2 message format."""
@@ -694,7 +698,7 @@ class TestCohereHandlerEdgeCases:
 
         assert result_model is not None
         assert "response_format" in result_kwargs
-        schema = result_kwargs["response_format"]["schema"]
+        schema = result_kwargs["response_format"]["json_schema"]
         assert "properties" in schema
 
     def test_md_json_handler_with_empty_messages(self):
